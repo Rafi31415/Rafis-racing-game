@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>RAFIS RACING GAME</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body class="in-menu">
+    <div id="app"></div>
+
+    <div id="hud">
+      <div class="hud-top-left">
+        <div class="brand" id="hud-brand">RAFIS RACING GAME</div>
+        <div class="lap-panel">
+          <div class="metric pos-metric" id="pos-metric">
+            <span class="label">POS</span>
+            <span id="pos-value" class="value pos-val">P6/6</span>
+          </div>
+          <div class="metric">
+            <span class="label">LAP</span>
+            <span id="lap-value" class="value">1/3</span>
+          </div>
+          <div class="metric">
+            <span class="label">TIME</span>
+            <span id="time-value" class="value">00:00.00</span>
+          </div>
+          <div class="metric">
+            <span class="label">BEST</span>
+            <span id="best-value" class="value">--:--.--</span>
+          </div>
+        </div>
+        <div class="badge-row">
+          <div id="surface-badge" class="badge hidden">OFF ROAD</div>
+          <div id="drift-badge" class="badge drift hidden">DRIFT</div>
+          <div id="draft-badge" class="badge draft hidden">SLIPSTREAM</div>
+          <div id="rain-badge" class="badge rain hidden">HEAVY RAIN &bull; LOW GRIP</div>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="hud-actions">
+          <button id="hud-night-btn" class="hud-icon-btn hidden" type="button" title="Toggle Night Mode">NIGHT</button>
+          <button id="hud-cam-btn" class="hud-icon-btn" type="button" title="Camera (C)">CAM</button>
+          <button id="hud-mute-btn" class="hud-icon-btn" type="button" title="Mute Audio">SFX</button>
+          <button id="hud-pause-btn" class="hud-icon-btn" type="button" title="Pause (Esc / P)">⏸</button>
+        </div>
+        <div class="minimap-wrap">
+          <canvas id="minimap" width="172" height="172"></canvas>
+        </div>
+      </div>
+
+      <div id="countdown" class="countdown hidden">3</div>
+      <div id="hud-toast" class="hud-toast hidden">CHASE CAM</div>
+
+      <div class="hud-bottom-right">
+        <div class="speed-gauge" id="speed-gauge">
+          <svg class="gauge-svg" viewBox="0 0 180 180" aria-hidden="true">
+            <defs>
+              <linearGradient id="rpmGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#ffd166" />
+                <stop offset="65%" stop-color="#ff9f1c" />
+                <stop offset="100%" stop-color="#ff3b3b" />
+              </linearGradient>
+              <linearGradient id="boostGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#0ea5e9" />
+                <stop offset="100%" stop-color="#7ef9ff" />
+              </linearGradient>
+            </defs>
+            <circle cx="90" cy="90" r="76" class="gauge-track" stroke-dasharray="358 478" stroke-dashoffset="0" />
+            <circle cx="90" cy="90" r="76" id="rpm-arc" class="gauge-rpm" stroke-dasharray="358 478" stroke-dashoffset="358" />
+            <circle cx="90" cy="90" r="63" class="gauge-boost-track" stroke-dasharray="297 396" stroke-dashoffset="0" />
+            <circle cx="90" cy="90" r="63" id="boost-arc" class="gauge-boost" stroke-dasharray="297 396" stroke-dashoffset="222" />
+          </svg>
+          <div class="gauge-center">
+            <span id="speed-value" class="gauge-speed">0</span>
+            <span class="gauge-unit">KM/H</span>
+            <div class="gauge-bottom-row">
+              <span id="gear-value" class="gauge-gear">N</span>
+              <span id="boost-pct" class="gauge-boost-pct">25%</span>
+            </div>
+          </div>
+          <div id="boost-state" class="gauge-boost-pill">BOOST READY</div>
+          <div id="rpm-bar" class="hidden"></div>
+          <div id="boost-bar" class="hidden"></div>
+        </div>
+      </div>
+
+      <div class="hud-bottom-left">
+        <div class="controls-hint">
+          <span><kbd>↑</kbd><kbd>↓</kbd> Gas / Brake</span>
+          <span><kbd>←</kbd><kbd>→</kbd> Steer</span>
+          <span><kbd>Space</kbd> Drift</span>
+          <span><kbd>Shift</kbd> Boost</span>
+          <span><kbd>C</kbd> Camera</span>
+          <span><kbd>R</kbd> Restart</span>
+          <span><kbd>P</kbd>/<kbd>Esc</kbd> Pause</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phone Touch Controls (Left: Steer, Right: Brake/Drift/Boost, Auto-Gas) -->
+    <div id="touch-controls" class="touch-controls hidden" aria-label="Touch controls">
+      <div class="touch-cluster touch-left">
+        <button id="touch-left" class="touch-btn touch-steer" type="button" aria-label="Steer Left">◀</button>
+        <button id="touch-right" class="touch-btn touch-steer" type="button" aria-label="Steer Right">▶</button>
+      </div>
+      <div class="touch-cluster touch-right">
+        <div class="touch-right-row">
+          <button id="touch-brake" class="touch-btn touch-brake" type="button" aria-label="Brake">BRAKE</button>
+          <button id="touch-drift" class="touch-btn touch-drift" type="button" aria-label="Drift">DRIFT</button>
+        </div>
+        <button id="touch-boost" class="touch-btn touch-boost" type="button" aria-label="Boost">⚡ BOOST</button>
+      </div>
+    </div>
+
+    <!-- Full-bleed Cinematic Main Menu (reference layout: left title/buttons, bottom track picker bar) -->
+    <div id="overlay" class="overlay menu-hero-overlay">
+      <div class="menu-corner-stats">
+        <span class="coin-pill" id="menu-coins">🪙 0</span>
+        <span class="trophy-pill" id="menu-trophies">🏆 0</span>
+        <button id="open-help-btn" class="icon-pill-btn" type="button" title="How to drive">?</button>
+      </div>
+
+      <div class="menu-left-rail">
+        <div class="menu-hero-title">
+          <span class="title-line">Rafis</span>
+          <span class="title-line title-accent">Racing</span>
+        </div>
+        <div class="menu-car-subtitle" id="menu-car-label">APEX GT &bull; Ready to race</div>
+
+        <nav class="menu-nav-stack" id="mode-picker" aria-label="Game menu">
+          <button class="menu-nav-btn mode-btn active" data-mode="quick" type="button">Race</button>
+          <button class="menu-nav-btn mode-btn" data-mode="championship" type="button">Championship</button>
+          <button class="menu-nav-btn mode-btn" data-mode="timetrial" type="button">Time trial</button>
+          <button class="menu-nav-btn" id="open-garage-btn" type="button">Garage</button>
+          <button class="menu-nav-btn" id="open-settings-btn" type="button">Settings</button>
+        </nav>
+
+      <div class="menu-car-strip" id="menu-car-strip">
+          <button id="menu-car-prev" class="car-cycle-btn" type="button" title="Previous car">◀</button>
+          <span id="menu-car-name" class="menu-car-name">APEX GT</span>
+          <button id="menu-car-next" class="car-cycle-btn" type="button" title="Next car">▶</button>
+        </div>
+
+        <div class="credits-mini">
+          <strong>CREDITS:</strong> 3D car: "Car Concept" by Eric Chadwick, (c) 2024 Darmstadt Graphics Group GmbH, licensed under CC BY 4.0
+        </div>
+      </div>
+
+      <div id="track-bar-panel" class="track-bar-panel">
+        <div class="track-bar-header">
+          <span class="track-bar-title">Pick a track to play</span>
+          <div class="track-bar-controls">
+            <div class="daynight-toggle" id="daynight-toggle">
+              <button id="track-day-btn" class="dn-btn active" type="button">☀ Day</button>
+              <button id="track-night-btn" class="dn-btn" type="button">🌙 Night</button>
+            </div>
+            <div class="diff-picker compact-diff" id="diff-picker">
+              <button class="diff-btn" data-diff="easy" type="button">Easy</button>
+              <button class="diff-btn active" data-diff="normal" type="button">Normal</button>
+              <button class="diff-btn" data-diff="hard" type="button">Hard</button>
+            </div>
+          </div>
+        </div>
+        <div class="track-cards-row" id="track-picker"></div>
+        <div class="track-bar-footer">
+          <button id="menu-night-btn" class="hidden" type="button">🌙 NIGHT MODE: OFF</button>
+          <button id="start-btn" class="start-btn track-start-btn" type="button">▶ PLAY</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Side-docked Garage Modal -->
+    <div id="garage-overlay" class="overlay side-overlay hidden">
+      <div class="overlay-card garage-card">
+        <div class="menu-topbar">
+          <span class="coin-pill" id="garage-coins">🪙 0</span>
+          <button id="close-garage-btn" class="garage-btn" type="button">BACK</button>
+        </div>
+        <h2>GARAGE</h2>
+        <div id="garage-cars" class="garage-grid"></div>
+        <div class="picker-label" style="margin-top:14px;">PAINT</div>
+        <div id="paint-picker" class="paint-picker"></div>
+        <div class="picker-label" style="margin-top:14px;">NUMBER PLATE</div>
+        <div class="plate-input-row">
+          <input id="plate-input" class="plate-input" type="text" maxlength="10" placeholder="MARIGOLD" autocomplete="off" spellcheck="false" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Side-docked Settings Modal -->
+    <div id="settings-overlay" class="overlay side-overlay hidden">
+      <div class="overlay-card settings-card">
+        <div class="menu-topbar">
+          <span class="overlay-kicker" style="margin:0;">PREFERENCES</span>
+          <button id="close-settings-btn" class="garage-btn" type="button">BACK</button>
+        </div>
+        <h2>SETTINGS</h2>
+
+        <div class="settings-group">
+          <div class="picker-label">GRAPHICS QUALITY</div>
+          <div class="diff-picker" id="gfx-picker">
+            <button class="gfx-btn" data-gfx="low" type="button">LOW</button>
+            <button class="gfx-btn" data-gfx="medium" type="button">MEDIUM</button>
+            <button class="gfx-btn" data-gfx="high" type="button">HIGH</button>
+          </div>
+          <label class="toggle-row">
+            <span>Auto-lower resolution if slow</span>
+            <input id="setting-autores" type="checkbox" checked />
+          </label>
+          <label class="toggle-row">
+            <span>Motion blur</span>
+            <input id="setting-motionblur" type="checkbox" checked />
+          </label>
+          <div class="setting-hint" id="res-status">Resolution scale: 100%</div>
+        </div>
+
+        <div class="settings-group">
+          <div class="picker-label">AUDIO (PROCEDURAL SYNTH)</div>
+          <label class="slider-row">
+            <span>Engine &amp; SFX</span>
+            <input id="setting-sfx" type="range" min="0" max="100" value="75" />
+            <span id="setting-sfx-val">75%</span>
+          </label>
+          <label class="slider-row">
+            <span>Music</span>
+            <input id="setting-music" type="range" min="0" max="100" value="45" />
+            <span id="setting-music-val">45%</span>
+          </label>
+        </div>
+
+        <div class="settings-group">
+          <div class="picker-label">TOUCH CONTROLS (PHONES)</div>
+          <div class="diff-picker" id="touch-picker">
+            <button class="touch-opt-btn" data-touch="auto" type="button">AUTO</button>
+            <button class="touch-opt-btn" data-touch="on" type="button">ON</button>
+            <button class="touch-opt-btn" data-touch="off" type="button">OFF</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- How-to-Drive Screen -->
+    <div id="help-overlay" class="overlay side-overlay hidden">
+      <div class="overlay-card help-card">
+        <div class="menu-topbar">
+          <span class="overlay-kicker" style="margin:0;">QUICK GUIDE</span>
+          <button id="close-help-btn" class="garage-btn" type="button">GOT IT</button>
+        </div>
+        <h2>HOW TO DRIVE</h2>
+        <div class="help-section">
+          <div class="help-heading">KEYBOARD</div>
+          <div class="help-grid">
+            <span><kbd>↑</kbd><kbd>↓</kbd> / <kbd>W</kbd><kbd>S</kbd></span><span>Gas / Brake</span>
+            <span><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd></span><span>Steer</span>
+            <span><kbd>Space</kbd></span><span>Drift (charges boost)</span>
+            <span><kbd>Shift</kbd></span><span>Boost jets</span>
+            <span><kbd>C</kbd></span><span>Switch camera</span>
+            <span><kbd>P</kbd> / <kbd>Esc</kbd></span><span>Pause</span>
+            <span><kbd>R</kbd></span><span>Restart race</span>
+          </div>
+        </div>
+        <div class="help-section">
+          <div class="help-heading">PHONE / TOUCH</div>
+          <p class="help-copy">Steering buttons sit on the left. Brake, Drift, and Boost sit on the right. Gas is automatic so you can focus on racing.</p>
+        </div>
+        <div class="help-section">
+          <div class="help-heading">GAMEPAD</div>
+          <p class="help-copy">Left stick or D-pad to steer, <b>RT</b> gas, <b>LT</b> brake, <b>A/X</b> drift, <b>B/RB</b> boost, <b>Y</b> camera, <b>Start</b> pause.</p>
+        </div>
+        <div class="help-section">
+          <div class="help-heading">CREDITS</div>
+          <p class="help-copy">3D car: "Car Concept" by Eric Chadwick, (c) 2024 Darmstadt Graphics Group GmbH, licensed under CC BY 4.0</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="overlay-card pause-card">
+        <div class="overlay-kicker">RACE PAUSED</div>
+        <h2>PAUSED</h2>
+        <div class="pause-actions">
+          <button id="resume-btn" class="start-btn" type="button">RESUME</button>
+          <button id="pause-restart-btn" class="garage-btn" type="button">RESTART</button>
+          <button id="pause-settings-btn" class="garage-btn" type="button">SETTINGS</button>
+          <button id="pause-help-btn" class="garage-btn" type="button">HOW TO DRIVE</button>
+          <button id="pause-menu-btn" class="garage-btn" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results / Championship Standings Overlay -->
+    <div id="results-overlay" class="overlay hidden">
+      <div class="overlay-card results-card">
+        <div class="overlay-kicker" id="results-kicker">RACE COMPLETE</div>
+        <h2 id="results-title">FINISHED P1</h2>
+        <p class="coin-reward" id="results-reward">+250 coins earned</p>
+        <table class="results-table">
+          <thead>
+            <tr id="results-thead-row">
+              <th>POS</th>
+              <th>DRIVER</th>
+              <th>TIME / GAP</th>
+              <th>BEST LAP</th>
+            </tr>
+          </thead>
+          <tbody id="results-body"></tbody>
+        </table>
+        <div class="results-actions">
+          <button id="menu-btn" class="garage-btn" type="button">MENU</button>
+          <button id="restart-btn" class="start-btn" type="button">RACE AGAIN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cinematic Slow-Motion Crash Replay Overlay -->
+    <div id="replay-overlay" class="replay-overlay hidden">
+      <div class="letterbox-bar top"></div>
+      <div class="letterbox-bar bottom"></div>
+      <div class="replay-badge">
+        <span class="replay-dot"></span>
+        <span>IMPACT REPLAY</span>
+        <span class="replay-speed">0.3× SLOW-MO</span>
+      </div>
+      <div class="replay-skip">Press <kbd>Space</kbd> to skip</div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
